@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>收款核销后台</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+         background: #f3f4f6; color: #111827; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .sub { color: #6b7280; font-size: 13px; margin-bottom: 18px; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  input { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+  button { padding: 10px 16px; border: 0; border-radius: 8px; background: #2563eb; color: #fff;
+           font-size: 14px; cursor: pointer; }
+  button.ghost { background: #e5e7eb; color: #374151; }
+  button.ok { background: #059669; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .order { background: #fff; border-radius: 10px; padding: 14px 16px; display: flex; gap: 14px;
+           justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+  .order .id { font-weight: 700; font-size: 16px; letter-spacing: .5px; }
+  .order .meta { color: #6b7280; font-size: 13px; margin-top: 4px; line-height: 1.6; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+  .badge.pending { background: #fef3c7; color: #92400e; }
+  .badge.paid { background: #d1fae5; color: #065f46; }
+  .empty { color: #9ca3af; font-size: 14px; padding: 30px 0; text-align: center; }
+  .warn { color: #b91c1c; font-size: 13px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+  <h1>💰 收款核销后台</h1>
+  <p class="sub">看到微信到账通知、备注里有对应订单号，就点“确认到账并开通”。开通后客户端点“刷新状态”即可看到内容。</p>
+
+  <div class="bar">
+    <input id="token" placeholder="管理员口令（地址栏 ?token= 后面的那串）" />
+    <button id="loadBtn">加载订单</button>
+    <button id="refreshBtn" class="ghost">刷新</button>
+  </div>
+  <p id="err" class="warn"></p>
+  <div id="list" class="list"><div class="empty">加载中…</div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let token = params.get('token') || localStorage.getItem('adminToken') || '';
+
+$('token').value = token;
+
+async function load() {
+  if (!token) { $('err').textContent = '请先填写管理员口令（启动服务时控制台会打印）'; return; }
+  localStorage.setItem('adminToken', token);
+  $('err').textContent = '';
+  try {
+    const r = await fetch('/api/admin/orders?token=' + encodeURIComponent(token));
+    const j = await r.json();
+    if (!r.ok) { $('err').textContent = j.error || '加载失败'; return; }
+    render(j.items || []);
+  } catch (e) {
+    $('err').textContent = '网络错误，请确认服务已启动';
+  }
+}
+
+function render(items) {
+  if (!items.length) {
+    $('list').innerHTML = '<div class="empty">暂无订单</div>';
+    return;
+  }
+  $('list').innerHTML = items.map(o => `
+    <div class="order">
+      <div>
+        <div class="id">${esc(o.id)} <span class="badge ${o.status === 'paid' ? 'paid' : 'pending'}">${o.status === 'paid' ? '已开通' : '待核对'}</span></div>
+        <div class="meta">
+          用户：${esc(o.username)}<br>
+          商品：${esc(o.pack_name)} · ¥${esc(o.amount)}<br>
+          下单：${esc(o.created_at)}${o.paid_at ? ' · 开通：' + esc(o.paid_at) : ''}
+        </div>
+      </div>
+      <div>
+        ${o.status === 'paid' ? '' : `<button class="ok" data-approve="${esc(o.id)}">确认到账并开通</button>`}
+      </div>
+    </div>`).join('');
+  $('list').querySelectorAll('[data-approve]').forEach(btn => {
+    btn.addEventListener('click', () => approve(btn.dataset.approve, btn));
+  });
+}
+
+async function approve(oid, btn) {
+  if (!confirm('确认已收到订单 ' + oid + ' 的款项？确认后将立即为对方开通。')) return;
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/admin/approve?token=' + encodeURIComponent(token), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: oid }),
+    });
+    const j = await r.json();
+    if (!r.ok) { alert(j.error || '开通失败'); btn.disabled = false; return; }
+    await load();
+  } catch (e) {
+    alert('网络错误');
+    btn.disabled = false;
+  }
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+$('loadBtn').addEventListener('click', () => { token = $('token').value.trim(); load(); });
+$('refreshBtn').addEventListener('click', load);
+if (token) load();
+setInterval(() => { if (token) load(); }, 15000);
+</script>
+</body>
+</html>

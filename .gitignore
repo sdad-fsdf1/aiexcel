@@ -1,0 +1,32 @@
+# 虚拟环境
+.venv/
+venv/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 运行时数据（含用户密码哈希、session 密钥，切勿提交/分享）
+users.json
+.secret_key
+orders.json
+feedback.json
+.admin_token
+
+# 真实密钥与本地配置（含视觉模型 API Key，切勿提交）
+vision.env
+
+# 截图与临时产物
+.screenshots/
+.trae-html-share-packages/
+
+# 体积较大的工具
+cloudflared*.exe
+
+# 日志
+*.log
+
+# 内网穿透工具
+.ngrok/
+.cloudflared/
