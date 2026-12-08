@@ -24,6 +24,11 @@ vision.env
 # 体积较大的工具
 cloudflared*.exe
 
+# 个人收款码（真实收款信息，不上传；需要时自行放入 static/）
+static/pay_qr.*
+static/pay_hr.*
+static/pay_ecom.*
+
 # 日志
 *.log
 
