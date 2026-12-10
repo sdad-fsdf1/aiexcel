@@ -46,9 +46,11 @@
   <!-- 主应用 -->
   <div id="appMain" class="app-shell hidden">
     <aside class="sidebar">
-      <div class="sidebar-title">🗂 模板库</div>
-      <div id="tplTree" class="tpl-tree"></div>
-      <div class="sidebar-tip">点击模板会自动注入专业人设 Prompt + 示例表头，生成更精准</div>
+      <details id="tplPanel" open>
+        <summary class="sidebar-title">🗂 模板库</summary>
+        <div id="tplTree" class="tpl-tree"></div>
+        <div class="sidebar-tip">点击模板会自动注入专业人设 Prompt + 示例表头，生成更精准</div>
+      </details>
     </aside>
 
     <main class="workspace">

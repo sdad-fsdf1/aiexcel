@@ -231,7 +231,13 @@ function applyTemplate(id) {
       hint.classList.add('hidden');
     }
     document.querySelectorAll('.tpl-item').forEach(x => x.classList.toggle('active', x.dataset.id === id));
-    $('prompt').focus();
+    // 手机上选完模板后自动收起模板库，避免挡住输入框
+    const panel = $('tplPanel');
+    if (panel && window.matchMedia('(max-width:860px)').matches) {
+      panel.open = false;
+      $('prompt').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    $('prompt').focus({ preventScroll: true });
     return;
   }
 }
@@ -785,5 +791,11 @@ async function openPack(pid) {
 
 $('packContentClose').addEventListener('click', () => $('packContentModal').classList.add('hidden'));
 $('closeModal').addEventListener('click', () => $('payModal').classList.add('hidden'));
+
+// 手机端默认收起模板库，把首屏让给输入框
+if (window.matchMedia('(max-width:860px)').matches) {
+  const tplPanel = $('tplPanel');
+  if (tplPanel) tplPanel.open = false;
+}
 
 init();
